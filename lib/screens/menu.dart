@@ -25,6 +25,12 @@ class MyHomePage extends StatelessWidget {
       destination: PortfolioPage.project,
     ),
     ItemHomepage(
+      'Lihat Edukasi',
+      Icons.menu_book_outlined,
+      Color(0xFF3E6479),
+      destination: PortfolioPage.educationList,
+    ),
+    ItemHomepage(
       'Tambah Edukasi',
       Icons.school_outlined,
       Color(0xFF6A4DA3),

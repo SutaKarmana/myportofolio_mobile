@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/item_homepage.dart';
 import '../models/portfolio_page.dart';
 import '../screens/education_form.dart';
+import '../screens/education_list_screen.dart';
 import '../screens/project_form.dart';
 import '../screens/project_list_screen.dart';
 import '../services/auth_state.dart';
@@ -51,7 +52,8 @@ class ItemCard extends StatelessWidget {
 
           final messenger = ScaffoldMessenger.of(context);
           messenger.clearSnackBars();
-          if (item.destination != PortfolioPage.education) {
+          if (item.destination != PortfolioPage.education &&
+              item.destination != PortfolioPage.educationList) {
             messenger.showSnackBar(
               SnackBar(
                 backgroundColor: item.color,
@@ -63,6 +65,7 @@ class ItemCard extends StatelessWidget {
 
           final page = switch (item.destination) {
             PortfolioPage.projectList => const ProjectListScreen(),
+            PortfolioPage.educationList => const EducationListScreen(),
             PortfolioPage.project => const ProjectFormPage(
               drawer: LeftDrawer(currentPage: PortfolioPage.project),
             ),
