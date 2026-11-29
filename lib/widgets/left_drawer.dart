@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/portfolio_page.dart';
 import '../navigation/home_navigation.dart';
 import '../screens/education_form.dart';
+import '../screens/education_list_screen.dart';
 import '../screens/project_form.dart';
 import '../services/auth_state.dart';
 import 'auth_guard.dart';
@@ -30,13 +31,17 @@ class LeftDrawer extends StatelessWidget {
       if (!loggedIn || !navigator.mounted) return;
     }
 
-    final page = target == PortfolioPage.project
-        ? const ProjectFormPage(
-            drawer: LeftDrawer(currentPage: PortfolioPage.project),
-          )
-        : const EducationFormPage(
-            drawer: LeftDrawer(currentPage: PortfolioPage.education),
-          );
+    final page = switch (target) {
+      PortfolioPage.project => const ProjectFormPage(
+        drawer: LeftDrawer(currentPage: PortfolioPage.project),
+      ),
+      PortfolioPage.education => const EducationFormPage(
+        drawer: LeftDrawer(currentPage: PortfolioPage.education),
+      ),
+      PortfolioPage.educationList => const EducationListScreen(),
+      _ => null,
+    };
+    if (page == null) return;
     navigator.pushReplacement<void, void>(
       MaterialPageRoute<void>(builder: (_) => page),
     );
@@ -83,6 +88,12 @@ class LeftDrawer extends StatelessWidget {
             title: const Text('Add Project'),
             selected: currentPage == PortfolioPage.project,
             onTap: () => _navigateTo(context, PortfolioPage.project),
+          ),
+          ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text('Lihat Edukasi'),
+            selected: currentPage == PortfolioPage.educationList,
+            onTap: () => _navigateTo(context, PortfolioPage.educationList),
           ),
           ListTile(
             leading: const Icon(Icons.school_outlined),
