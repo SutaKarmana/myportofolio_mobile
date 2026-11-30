@@ -1,3 +1,5 @@
+[![Status CI](https://github.com/SutaKarmana/myportofolio_mobile/actions/workflows/main.yaml/badge.svg?branch=Tugas09Mobile)](https://github.com/SutaKarmana/myportofolio_mobile/actions/workflows/main.yaml)
+
 ## Identitas Mahasiswa
 
 Name : I Nyoman Yadnya Suta Karmana
@@ -13,6 +15,8 @@ MyPortfolio Mobile adalah aplikasi portofolio pribadi yang saya kembangkan mengg
 Pada Tugas 7, halaman utama menampilkan identitas, bagian Tentang Saya, serta tiga kartu menu: Lihat Proyek, Tambah Proyek, dan Logout. Setiap kartu memiliki warna yang berbeda dan menampilkan pesan SnackBar ketika ditekan. Tampilan ini menjadi fondasi untuk pengembangan aplikasi pada tahap pembelajaran berikutnya.
 
 Setelah mempelajari navigasi dan formulir pada Tutorial 09, saya menambahkan halaman Tambah Edukasi pada Tugas 8. Pengguna dapat membukanya dari beranda atau melalui menu samping, lalu melihat ringkasan pendidikan setelah isian dinyatakan valid.
+
+Pada Tugas 9, aplikasi terhubung ke Django REST Framework untuk membaca dan menambah riwayat edukasi. Daftar dapat diakses publik, sedangkan penambahan membutuhkan token akun pemilik portofolio.
 
 ### Tugas 7
 
@@ -171,7 +175,6 @@ Link percakapan Gemini yang saya gunakan untuk mempelajari konsep dasar Flutter 
 - [Flutter API: BuildContext](https://api.flutter.dev/flutter/widgets/BuildContext-class.html)
 - [Flutter: Hot reload](https://docs.flutter.dev/tools/hot-reload)
 ### Tugas 8
-
 #### Pertanyaan Reflektif
 
 1. **Jelaskan perbedaan antara `Navigator.push()`, `Navigator.pushReplacement()`, dan `Navigator.pop()`. Metode apa yang digunakan untuk membuka formulir dari kartu aksi? Jelaskan juga bagaimana opsi Home di drawer membawa pengguna kembali ke halaman utama.**
@@ -262,6 +265,106 @@ Pada rancangan awal, bantuan AI berfokus pada isian wajib dan urutan tahun. Saat
 - [Flutter: Understanding constraints](https://docs.flutter.dev/ui/layout/constraints)
 - [Model `Education` pada proyek Django](https://github.com/SutaKarmana/myportofolio/blob/main/main/models.py)
 
+### Tugas 9
+
+#### Pertanyaan Reflektif
+
+1. **Mengapa kita menggunakan `@JsonSerializable(fieldRename: FieldRename.snake)` dan `@JsonKey(includeToJson: false)` alih-alih mengirim objek `Map<String, dynamic>` mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.**
+
+   Model `Education` menjadi tempat saya mendefinisikan struktur satu data pendidikan di Flutter. Field seperti `institusi` dan `startedYear` memiliki tipe yang jelas, sehingga formulir dapat membentuk objek `Education` dan halaman detail dapat membaca propertinya tanpa menyusun nama kunci JSON berulang kali di setiap widget. File hasil `build_runner` menyediakan fungsi yang dipakai `fromJson()` untuk membaca respons dan `toJson()` untuk menyiapkan data yang dikirim.
+
+   Penamaan di Dart dan API berbeda. `fieldRename: FieldRename.snake` memetakan `startedYear` ke `started_year` serta `endedYear` ke `ended_year` sesuai `EducationSerializer` di Django. Jika saya merakit map sendiri dan keliru mengirim `startedYear`, server tidak menerima field wajib `started_year` dan dapat menolak permintaan. Dengan pemetaan di model, aturan nama tersebut digunakan secara konsisten saat membaca maupun mengirim data.
+
+   `@JsonKey(includeToJson: false)` membuat `id` tetap dapat dibaca dari respons, tetapi tidak disertakan dalam JSON saat membuat entri. ID ditetapkan oleh server dan digunakan saat membuka detail. Tahun selesai dapat bernilai `null`, sedangkan `thumbnail` memiliki nilai default string kosong agar respons tanpa gambar tetap dapat diproses. Model membantu menjaga bentuk data, sementara validasi isi tetap dilakukan di formulir dan serializer Django.
+
+2. **Mengapa Future yang diteruskan ke `FutureBuilder` harus diinisialisasi di dalam `initState()` alih-alih langsung di dalam `build()`, dan mengapa `ApiClient` sebaiknya melempar `ApiException` daripada mengembalikan `null` pada respons HTTP non-2xx?**
+
+   `build()` dapat dipanggil kembali ketika state berubah. Jika `getEducations()` dibuat langsung di dalam `build()`, pemilihan filter atau perubahan lain yang memicu rebuild dapat menghasilkan permintaan baru ke server. Pada `EducationListScreen`, Future disimpan di `_educationsFuture` dan diinisialisasi sekali di `initState()`. `FutureBuilder` kemudian menggunakan Future yang sama untuk menampilkan loading, hasil, atau pesan gagal.
+
+   Saat pengguna menarik daftar untuk memperbarui data atau menekan **Coba lagi**, `_reload()` sengaja membuat Future baru dan memperbarui state. Dengan begitu, permintaan baru muncul ketika pengguna memang meminta pembaruan. Filter **Semua**, **Berlangsung**, dan **Selesai** memakai data yang sudah diterima, sehingga perpindahan filter tidak perlu mengambil ulang seluruh daftar.
+
+   `ApiClient` memeriksa status HTTP melalui `_ensureSuccess()`. Respons non-2xx menghasilkan `ApiException` yang menyimpan status dan isi respons. Informasi ini membuat halaman bisa membedakan kegagalan dari daftar kosong. Pada formulir, status `401` memicu penghapusan sesi lokal dan permintaan login kembali, sedangkan `403` menghasilkan pesan bahwa hanya pemilik yang boleh menambah edukasi. Mengembalikan `null` akan menghilangkan alasan kegagalan dan membuat penanganan tersebut lebih sulit. Kegagalan koneksi juga perlu ditangani karena tidak selalu menghasilkan respons HTTP.
+
+3. **Bandingkan `SessionAuthentication` milik Django dengan `TokenAuthentication` milik DRF. Mengapa aplikasi mobile menggunakan `TokenAuthentication` sementara `SessionAuthentication` tetap diaktifkan pada backend Django?**
+
+   Pada session Django, pengguna login melalui website dan browser menyimpan cookie session. Cookie tersebut dikirim bersama permintaan berikutnya, lalu server memakai session untuk mengenali pengguna. Untuk request yang mengubah data melalui session, perlindungan CSRF juga perlu diperhatikan karena browser dapat mengirim cookie secara otomatis.
+
+   Pada alur mobile, Flutter mengirim username dan password ke endpoint token. Jika berhasil, token disimpan oleh `AuthState` selama aplikasi berjalan. Saat menambah edukasi, `ApiClient` mengirim `Authorization: Token <key>` bersama JSON. Django memeriksa token untuk mengenali pengguna, lalu permission menentukan apakah pengguna tersebut boleh menulis. Token di proyek ini disimpan dalam memori, sehingga pengguna perlu login kembali setelah aplikasi dimulai ulang.
+
+   `AuthState` juga menyimpan username yang dimasukkan ketika login berhasil. Nama tersebut ditampilkan di bagian atas beranda dan di drawer agar pengguna dapat melihat akun yang sedang digunakan. Saat logout, token dan username di memori dibersihkan, sehingga nama akun tidak lagi ditampilkan.
+
+   Keduanya tetap dibutuhkan karena website dan aplikasi mobile memiliki cara mengelola autentikasi yang berbeda. Pengaturan global Django menyediakan kedua skema untuk endpoint yang menggunakannya. Secara khusus, endpoint daftar dan penambahan Edukasi memakai `TokenAuthentication` dan `IsEducationOwnerOrReadOnly`. Daftar dapat dibaca publik, sedangkan penambahan dibatasi untuk superuser sebagai pemilik portofolio. Logout meminta server menghapus token dan membersihkan sesi lokal. Autentikasi mengenali pengguna, sementara permission menentukan hak aksesnya.
+
+4. **Jelaskan peran job `build` dan `build_apk` dalam pipeline `.github/workflows/main.yaml`, termasuk pemeriksaan `very_good_workflows`. Mengapa `*.g.dart` dimasukkan ke `.gitignore` meskipun CI membutuhkannya?**
+
+   Job `build` memanggil reusable workflow `very_good_workflows` untuk menyiapkan Flutter dan dependensi, menjalankan langkah setup, memeriksa format dan analisis kode, serta menjalankan tes dengan laporan coverage. Konfigurasi proyek memasukkan perintah `build_runner` sebagai setup agar file hasil generasi tersedia sebelum analisis dan tes. File `*.g.dart` dikecualikan dari laporan coverage, dan `min_coverage` diatur `0`, sehingga workflow tidak mensyaratkan persentase minimum coverage tertentu.
+
+   Job `build_apk` berjalan setelah `build` berhasil. Job ini menyiapkan Flutter dan dependensi lagi pada runner-nya, menghasilkan file model melalui `build_runner`, membangun APK release, lalu mengunggahnya sebagai artefak `app-release-apk`. Artefak tersebut dapat diunduh dari halaman run GitHub Actions.
+
+   File `*.g.dart` berasal dari definisi model dan dapat dibuat ulang secara otomatis. Karena itu, file tersebut diabaikan Git agar hasil generasi tidak memenuhi riwayat perubahan. CI tetap membutuhkannya saat kompilasi, sehingga kedua job menjalankan `dart run build_runner build --delete-conflicting-outputs` setelah dependensi tersedia. Konfigurasi analyzer juga mengecualikan file hasil generasi dari pemeriksaan lint langsung.
+
+## Harap Dibaca (Tugas 9)
+
+Saya melanjutkan integrasi Proyek dari Tutorial 10 dengan menghubungkan bagian **Edukasi** ke backend Django. Data yang sebelumnya ditampilkan sebagai ringkasan formulir sekarang dapat disimpan melalui API dan dibaca kembali di aplikasi.
+
+- **Lihat Edukasi** tersedia dari kartu beranda dan drawer. Daftar memiliki loading, pesan gagal dan tombol **Coba lagi**, kondisi kosong, serta pembaruan dengan menarik layar. Ketuk entri untuk melihat detailnya.
+- **Tambah Edukasi** meminta login sebelum pengguna membuka formulir atau mengirim data. Setelah valid, isian dikirim memakai token. Dialog keberhasilan menyediakan pilihan **Lihat daftar** agar entri baru bisa diperiksa.
+- **Filter status** menampilkan jumlah dan daftar edukasi berdasarkan pilihan Semua, Berlangsung, atau Selesai. Status mengikuti ada atau tidaknya tahun selesai pada data.
+- **Tampilan portofolio** memakai warna krem dan terracotta yang mengikuti website, dengan foto profil pada beranda. Gambar Edukasi yang tersimpan sebagai path statis diarahkan ke server Django agar dapat dimuat dari Flutter.
+- **Informasi akun** muncul di kanan atas beranda dan di drawer setelah login. Drawer memakai menu berbahasa Indonesia dan menempatkan username di atas tombol **Keluar**. Setelah login berhasil, aplikasi juga menampilkan pesan konfirmasi.
+- **Pengujian tambahan** mencakup pemetaan JSON, GET dan POST Edukasi, penanganan status HTTP, filter, serta tampilan detail gambar.
+
+## DOKUMENTASI AI Tugas 9
+
+### AI Disclosure
+
+Saya menggunakan Gemini dengan model Hydrogen untuk membantu mempelajari konsep Flutter dan integrasi backend. Saya juga menggunakan ChatGPT/Codex dengan model GPT-6.2 Sol untuk membaca instruksi Tugas 9, membahas hubungan Flutter dengan Django, dan membantu meninjau serta menerapkan perubahan pada proyek. Saya memilih bagian Edukasi, meminta pengerjaan dibagi dalam kelompok agar dapat dipahami, dan melakukan commit sendiri setelah meninjau perubahan.
+
+Codex membantu menyusun model dan pemanggilan API, menghubungkan daftar, detail, formulir, dan autentikasi, membuat pengujian, memeriksa CI, memperbaiki pemuatan gambar, serta menyusun draf jawaban reflektif. Saya memberikan arahan tentang fitur, batasan, dan tampilan, lalu meminta pemeriksaan ulang ketika menemukan masalah saat menjalankan aplikasi.
+
+### Contoh Prompt yang Saya Gunakan
+
+Contoh berikut diringkas dari pertanyaan dan arahan selama pengerjaan.
+
+1. > Jelaskan apa yang perlu saya kerjakan pada Tugas 9 berdasarkan Tutorial 10 dan bantu bagi pengerjaan ke beberapa kelompok.
+2. > Mulai dari kelompok pertama dan jelaskan alurnya supaya saya bisa meninjau perubahan.
+3. > Coba periksa kembali checklist dan rubrik Tugas 9, termasuk tambahan yang relevan untuk target nilai 4.
+4. > Tambahkan sesuatu yang terlihat di UI dan membantu pengguna saat melihat riwayat edukasi.
+5. > Di halaman edukasi muncul pesan gagal memuat. Coba periksa hubungan aplikasi dengan Django dan perbaiki penyebabnya.
+6. > Gambar pada detail edukasi tidak muncul. Periksa sumber gambar dan sesuaikan tampilannya di Flutter.
+
+### Verifikasi dan Debugging
+
+Saya meminta Codex memeriksa ulang kode serta menjalankan `flutter analyze --no-pub` dan `flutter test --no-pub`. Pemeriksaan setelah perubahan drawer menghasilkan **No issues found** dan 35 tes lulus. Pengujian mencakup respons API Edukasi dengan `MockClient`, pengiriman token, penanganan error, validasi formulir, navigasi, filter, pemetaan alamat gambar, serta tampilan username setelah login dan logout.
+
+Saat daftar gagal dimuat, pemeriksaan menunjukkan server Django lokal belum berjalan dan alamat bawaan untuk emulator Android digunakan juga di Chrome. Alamat bawaan Chrome kemudian disesuaikan ke `127.0.0.1:8000`. Setelah Django dijalankan, endpoint daftar dan detail mengembalikan respons `200`. Pengujian terhadap database sementara juga memeriksa login, penyimpanan dengan respons `201`, validasi `400`, logout, dan penolakan token yang telah dihapus dengan `401`.
+
+Gambar pada detail Edukasi sempat gagal karena data lama menyimpan path relatif `/static/...`. Flutter semula mencari path tersebut di server aplikasi. Path kemudian diarahkan ke alamat backend, dan gambar JPEG lokal berhasil diakses melalui URL Django. Pengujian widget memeriksa URL yang dipakai, sedangkan tampilan gambar di Chrome masih perlu diperiksa langsung. Hasil tes otomatis membantu memeriksa alur tertentu, tetapi tidak menggantikan pemeriksaan visual di perangkat.
+
+Login juga sempat menghasilkan respons `500`. Dari log Django, masalahnya berasal dari server yang dijalankan Codex tanpa akses tulis ke database lokal, sehingga Django gagal membuat token. Setelah server dijalankan dengan akses yang sesuai, login dapat digunakan. Halaman login kemudian diberi pesan untuk kegagalan koneksi dan kredensial yang ditolak. Saya juga meminta konfirmasi login dan tampilan username agar status akun lebih mudah dikenali.
+
+### Refleksi Penggunaan AI
+
+Saya meminta penjelasan dan pengerjaan bertahap karena integrasi ini melibatkan beberapa bagian yang saling berhubungan. Dari model dan serializer, saya menelusuri bagaimana JSON diterima, kemudian bagaimana token diteruskan dari `AuthState` ke `ApiClient` saat formulir dikirim. Pembagian ini membantu saya meninjau perubahan sebelum commit dan memahami jalur data dari aplikasi ke Django.
+
+Hasil AI tetap perlu dibandingkan dengan kondisi saat aplikasi dijalankan. Contohnya, tes yang menggunakan respons tiruan sudah lulus, tetapi daftar Edukasi sempat gagal di lingkungan lokal karena alamat backend dan server yang belum aktif. Masalah gambar juga baru terlihat ketika membuka detail. Saya melaporkan kedua masalah itu dan meminta pemeriksaan ulang pada alamat yang benar-benar digunakan. Dari situ saya memahami bahwa tes dengan `MockClient` memeriksa perilaku klien terhadap respons yang disimulasikan, sedangkan koneksi nyata dan tampilan tetap perlu dicoba.
+
+Saya juga mengarahkan perubahan tampilan agar mengikuti warna website dan meminta warna kartu yang lebih mudah dibedakan. Codex menerapkan perubahan berdasarkan arahan tersebut. Saya perlu terus membaca perubahan dan memeriksa hasilnya agar dapat menjelaskan keputusan serta memahami keterbatasan pengujiannya.
+
+Ketika login belum berhasil, saya meminta Codex memeriksa kembali server dan log Django. Pemeriksaan tersebut menunjukkan bahwa masalah akses database berasal dari cara server dijalankan dalam sesi bantuan. Saya kemudian mencoba login lagi dan meminta nama akun ditampilkan di beranda serta drawer agar status login terlihat. Dari proses ini, saya belajar memeriksa respons server dan kondisi lingkungan selain hasil pengujian kode.
+
+### Link Percakapan AI Tugas 9
+
+Link percakapan Gemini untuk Tugas 9: **https://share.gemini.google/PW4AAfWwCJoD**
+
+### Sumber Penjelasan
+
+- PDF Tutorial 10 dan PDF Tugas 9 yang digunakan selama pengerjaan.
+- [Flutter: JSON serialization](https://docs.flutter.dev/data-and-backend/serialization/json)
+- [Flutter API: FutureBuilder](https://api.flutter.dev/flutter/widgets/FutureBuilder-class.html)
+- [DRF Authentication](https://www.django-rest-framework.org/api-guide/authentication/)
+- [Very Good Workflows: Flutter package workflow](https://github.com/VeryGoodOpenSource/very_good_workflows/blob/v2/.github/workflows/flutter_package.yml)
+
 ## Proses Pengerjaan
 
 ### Tutorial 08 — Dasar aplikasi Flutter
@@ -286,6 +389,14 @@ Saya mulai dengan menyusun isian dan validasi formulir Edukasi. Setelah formulir
 
 Pada tahap berikutnya, saya menambahkan pratinjau durasi dari dua tahun yang diisi dan tombol kembali pada kedua formulir. Saya membagi commit berdasarkan alur yang selesai, mulai dari formulir dan navigasinya, lalu pratinjau dan akses kembali ke beranda. Setelah itu, saya memeriksa ulang hasilnya dan melengkapi penjelasan di README.
 
+### Tutorial 10 — Integrasi Proyek dan autentikasi
+
+Saya mempelajari pertukaran JSON antara Flutter dan Django, pembuatan model dengan `json_serializable`, penggunaan `ApiClient`, dan login berbasis token. Alur tersebut diterapkan pada bagian Proyek, lalu workflow GitHub Actions disiapkan untuk memeriksa kode dan menghasilkan APK.
+
+### Tugas 9 — Integrasi Edukasi
+
+Saya melanjutkan pola Tutorial 10 pada Edukasi. Pengerjaan dibagi dari model dan API, daftar dan detail, formulir terautentikasi, hingga pengujian. Setelah itu, saya menambahkan filter status dan menyesuaikan tampilan dengan website. Pemeriksaan lanjutan membantu menemukan kebutuhan alamat API untuk Chrome dan penanganan path gambar relatif.
+
 ## Menjalankan Proyek
 
 Siapkan Flutter SDK dan Google Chrome. Gunakan versi Dart yang sesuai dengan `pubspec.yaml`. Periksa instalasi Flutter dan pastikan Chrome muncul pada daftar perangkat.
@@ -295,14 +406,26 @@ flutter doctor
 flutter devices
 ```
 
-Dari folder `myportofolio_mobile`, siapkan dependensi dan jalankan aplikasi di Chrome.
+Backend Django untuk tugas ini berada pada [branch Tugas09Website di repositori portofolio](https://github.com/SutaKarmana/myportofolio/tree/Tugas09Website). Untuk menjalankan integrasi lokal, siapkan dependensi dan konfigurasi database backend sesuai README repositori tersebut, jalankan migrasi, lalu jalankan server Django dari direktori backend.
+
+```bash
+python manage.py migrate
+python manage.py runserver
+```
+
+Endpoint lokal untuk daftar Edukasi adalah `http://127.0.0.1:8000/api/v1/education/`. Siapkan akun superuser Django dengan `python manage.py createsuperuser` jika belum memilikinya dan ingin mencoba penambahan data. Flutter menggunakan token dari akun tersebut saat mengirim formulir.
+
+Dari folder `myportofolio_mobile`, siapkan dependensi, hasilkan file model, lalu jalankan aplikasi di Chrome.
 
 ```bash
 flutter pub get
-flutter run -d chrome
+dart run build_runner build --delete-conflicting-outputs
+flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-Untuk mencoba alur Tugas 8, buka **Tambah Edukasi** dari beranda dan tekan **Simpan** saat isian masih kosong. Isi Institusi dan Program Studi, lalu masukkan `2025` dan `2029` untuk melihat perkiraan durasi. Tekan **Simpan** lagi untuk membuka dialog ringkasan. Coba kembali melalui tombol panah pada AppBar, lalu buka lagi formulir dari **Add Education** di drawer dan pilih **Home** untuk membandingkan kedua jalur.
+Pada emulator Android, alamat host komputer lokal menggunakan `http://10.0.2.2:8000`. Jalankan server Django pada komputer yang sama, lalu gunakan `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`. Nilai `API_BASE_URL` juga dapat diganti dengan alamat backend lain yang dapat dijangkau perangkat.
+
+Untuk mencoba Tugas 9, buka **Lihat Edukasi** tanpa login dan pilih entri untuk membuka detail. Buka **Tambah Edukasi**, login menggunakan akun pemilik, isi formulir, lalu pilih **Simpan**. Pada dialog keberhasilan, pilih **Lihat daftar** dan periksa entri baru. Data yang sama dapat diperiksa di halaman Edukasi website Django setelah halaman disegarkan. Username akun yang sedang login terlihat di beranda dan drawer, sedangkan tombol **Keluar** di drawer mengakhiri sesi.
 
 Setelah dependensi tersedia, jalankan pemeriksaan berikut dari direktori proyek.
 
