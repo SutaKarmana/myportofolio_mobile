@@ -138,8 +138,6 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
           ),
         ),
         actions: [if (widget.drawer != null) const DrawerButton()],
-        backgroundColor: Colors.indigo,
-        foregroundColor: Colors.white,
       ),
       drawer: widget.drawer,
       body: Form(
@@ -231,7 +229,7 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
                   padding: const EdgeInsets.all(8),
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo,
+                      backgroundColor: const Color(0xFFA8442A),
                       foregroundColor: Colors.white,
                     ),
                     onPressed: _isSubmitting ? null : _submit,
