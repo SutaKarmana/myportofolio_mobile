@@ -17,24 +17,24 @@ class InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
-      color: Colors.white,
-      elevation: 1,
+      color: const Color(0xFFFFFDF9),
+      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E6EF)),
+        side: const BorderSide(color: Color(0xFFE3D9C9)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         // Menyusun ikon, judul, dan isi identitas secara vertikal.
         child: Column(
           children: [
-            Icon(icon, color: const Color(0xFF355A92), size: 22),
+            Icon(icon, color: const Color(0xFFA8442A), size: 22),
             const SizedBox(height: 8),
             Text(
               title,
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF65718A),
+                color: Color(0xFF6B6459),
               ),
             ),
             const SizedBox(height: 8),

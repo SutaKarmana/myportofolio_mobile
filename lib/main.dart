@@ -26,8 +26,27 @@ class MyApp extends StatelessWidget {
         // Menentukan tema Material yang digunakan oleh halaman aplikasi.
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.indigo,
-            secondary: Colors.amber[700],
+            seedColor: const Color(0xFFA8442A),
+            surface: const Color(0xFFFFFDF9),
+          ),
+          scaffoldBackgroundColor: const Color(0xFFFAF6F0),
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFFFAF6F0),
+            foregroundColor: Color(0xFF1C1917),
+            surfaceTintColor: Colors.transparent,
+            titleTextStyle: TextStyle(
+              color: Color(0xFF1C1917),
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          cardTheme: CardThemeData(
+            color: const Color(0xFFFFFDF9),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFFE3D9C9)),
+            ),
           ),
           useMaterial3: true,
         ),

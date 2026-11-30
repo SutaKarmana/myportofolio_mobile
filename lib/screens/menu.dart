@@ -15,41 +15,39 @@ class MyHomePage extends StatelessWidget {
     ItemHomepage(
       'Lihat Proyek',
       Icons.folder_outlined,
-      Color(0xFF355A92),
+      Color(0xFFA8442A),
       destination: PortfolioPage.projectList,
     ),
     ItemHomepage(
       'Tambah Proyek',
       Icons.add_circle_outline,
-      Color(0xFF287763),
+      Color(0xFF80543B),
       destination: PortfolioPage.project,
     ),
     ItemHomepage(
       'Lihat Edukasi',
       Icons.menu_book_outlined,
-      Color(0xFF3E6479),
+      Color(0xFF59674E),
       destination: PortfolioPage.educationList,
     ),
     ItemHomepage(
       'Tambah Edukasi',
       Icons.school_outlined,
-      Color(0xFF6A4DA3),
+      Color(0xFF435F5A),
       destination: PortfolioPage.education,
     ),
-    ItemHomepage('Logout', Icons.logout, Color(0xFFAD4D4D)),
+    ItemHomepage('Logout', Icons.logout, Color(0xFF50433C)),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: const Color(0xFFFAF6F0),
       appBar: AppBar(
         title: const Text(
           'MyPortfolio',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
       ),
       drawer: const LeftDrawer(currentPage: PortfolioPage.home),
       // Isi halaman dapat digulir saat lebih tinggi daripada layar.
@@ -65,27 +63,56 @@ class MyHomePage extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFFFFFDF9),
                     borderRadius: BorderRadius.circular(12),
                     border: const Border(
-                      left: BorderSide(color: Color(0xFF355A92), width: 5),
+                      left: BorderSide(color: Color(0xFFD95D39), width: 5),
                     ),
                   ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        'Halo, selamat datang!',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2C3E60),
+                      ClipRRect(
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                        child: Image(
+                          image: AssetImage('assets/images/profile.jpeg'),
+                          width: 76,
+                          height: 90,
+                          fit: BoxFit.cover,
+                          alignment: Alignment(0, -0.35),
+                          semanticLabel: 'Foto profil Suta',
                         ),
                       ),
-                      SizedBox(height: 6),
-                      Text(
-                        'Portofolio pribadi Suta',
-                        style: TextStyle(color: Color(0xFF65718A)),
+                      SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'PORTOFOLIO PRIBADI',
+                              style: TextStyle(
+                                color: Color(0xFFA8442A),
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Halo, selamat datang!',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF1C1917),
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Mahasiswa Sistem Informasi · Universitas Indonesia',
+                              style: TextStyle(color: Color(0xFF6B6459)),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -135,13 +162,13 @@ class MyHomePage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF2C3E60),
+                    color: Color(0xFF1C1917),
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Pilih kartu untuk melihat pesan menu.',
-                  style: TextStyle(color: Color(0xFF65718A)),
+                  'Pilih menu untuk melihat atau menambah portofolio.',
+                  style: TextStyle(color: Color(0xFF6B6459)),
                 ),
                 const SizedBox(height: 12),
                 // Menu menggunakan dua kolom di ruang sempit dan tiga di ruang lebar.
@@ -165,7 +192,7 @@ class MyHomePage extends StatelessWidget {
                 Card(
                   margin: EdgeInsets.zero,
                   elevation: 0,
-                  color: const Color(0xFFEAF0F8),
+                  color: const Color(0xFFF8E9DF),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -174,7 +201,7 @@ class MyHomePage extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.article_outlined, color: Color(0xFF355A92)),
+                        Icon(Icons.article_outlined, color: Color(0xFFA8442A)),
                         SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -185,7 +212,7 @@ class MyHomePage extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF2C3E60),
+                                  color: Color(0xFF1C1917),
                                 ),
                               ),
                               SizedBox(height: 8),
@@ -196,7 +223,7 @@ class MyHomePage extends StatelessWidget {
                                 'dapat membantu mengembangkan ide bisnis '
                                 'serta mendukung pengambilan keputusan.',
                                 style: TextStyle(
-                                  color: Color(0xFF52617A),
+                                  color: Color(0xFF6B6459),
                                   height: 1.5,
                                 ),
                               ),

@@ -22,8 +22,7 @@ class ItemCard extends StatelessWidget {
     return Material(
       // Warna kartu diambil dari data menu yang diterima.
       color: item.color,
-      elevation: 2,
-      shadowColor: Colors.black26,
+      elevation: 0,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -91,7 +90,7 @@ class ItemCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: Colors.white.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(item.icon, color: Colors.white, size: 30),
