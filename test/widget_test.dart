@@ -164,7 +164,7 @@ void main() {
     expect(logoutTile, findsNothing);
   });
 
-  testWidgets('Kartu Edukasi membuka formulir dan Back kembali ke beranda', (
+  testWidgets('Kartu dan drawer Edukasi meminta login sebelum membuka form', (
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
@@ -173,10 +173,18 @@ void main() {
     await tester.tap(card);
     await tester.pumpAndSettle();
 
-    expect(find.text('Institusi'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Institusi'), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Menu Portofolio'), findsOneWidget);
+
+    await tester.tap(find.byType(DrawerButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Education'));
+    await tester.pumpAndSettle();
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Institusi'), findsNothing);
   });
 
   const formEntries = [
