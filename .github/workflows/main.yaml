@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, Tutorial10Mobile]
+    branches: [main, Tutorial10Mobile, Tugas09Mobile]
   pull_request:
 
 concurrency:
@@ -36,3 +36,4 @@ jobs:
         with:
           name: app-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
