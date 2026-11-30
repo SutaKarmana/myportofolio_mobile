@@ -25,7 +25,7 @@ class LeftDrawer extends StatelessWidget {
       return;
     }
 
-    if (target == PortfolioPage.project) {
+    if (target == PortfolioPage.project || target == PortfolioPage.education) {
       // Pakai konteks navigator karena drawer sudah ditutup.
       final loggedIn = await ensureLoggedIn(navigator.context);
       if (!loggedIn || !navigator.mounted) return;

@@ -28,7 +28,8 @@ class ItemCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
-          if (item.destination == PortfolioPage.project) {
+          if (item.destination == PortfolioPage.project ||
+              item.destination == PortfolioPage.education) {
             final loggedIn = await ensureLoggedIn(context);
             if (!context.mounted || !loggedIn) return;
           }

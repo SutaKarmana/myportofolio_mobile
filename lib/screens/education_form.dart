@@ -1,6 +1,13 @@
+import 'package:http/http.dart' show ClientException;
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../models/education.dart';
 import '../navigation/home_navigation.dart';
+import '../services/api_client.dart';
+import '../services/auth_state.dart';
+import '../widgets/auth_guard.dart';
+import 'education_list_screen.dart';
 
 class EducationFormPage extends StatefulWidget {
   const EducationFormPage({super.key, this.drawer});
@@ -21,6 +28,9 @@ class _EducationFormPageState extends State<EducationFormPage> {
 
   String _institution = '';
   String _program = '';
+  String _description = '';
+  String _thumbnail = '';
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -66,39 +76,119 @@ class _EducationFormPageState extends State<EducationFormPage> {
   int? _parseYear(String value) =>
       _yearPattern.hasMatch(value) ? int.parse(value) : null;
 
+  String? _validateThumbnail(String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return null;
+    final uri = Uri.tryParse(text);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty ||
+        RegExp(r'\s').hasMatch(text)) {
+      return 'Masukkan URL gambar dengan http:// atau https://.';
+    }
+    return null;
+  }
+
   // Tahun saja memberi perkiraan, karena tanggal mulai dan selesai belum diketahui.
-  String? get _durationPreview {
-    final start = _parseYear(_startYear.text.trim());
-    final end = _parseYear(_endYear.text.trim());
+  String? _durationMessage(int? start, int? end) {
     if (start == null || end == null || end < start) return null;
     if (end == start) return 'Mulai dan selesai pada tahun yang sama.';
     return 'Perkiraan durasi: ${end - start} tahun';
   }
 
-  void _showSummary() {
+  String? get _durationPreview => _durationMessage(
+    _parseYear(_startYear.text.trim()),
+    _parseYear(_endYear.text.trim()),
+  );
+
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
     final form = _formKey.currentState!;
     if (!form.validate()) return;
 
-    // Simpan isian untuk ringkasan setelah semua validator lulus.
-    form.save();
-    final endYear = _endYear.text.trim();
-    final summary = [
-      'Institusi: $_institution',
-      'Program Studi: $_program',
-      'Tahun Mulai: ${_startYear.text.trim()}',
-      'Tahun Selesai: ${endYear.isEmpty ? 'Belum diisi' : endYear}',
-      ?_durationPreview,
-    ].join('\n');
     FocusScope.of(context).unfocus();
-    showDialog<void>(
+    form.save();
+    final draft = Education(
+      institusi: _institution,
+      program: _program,
+      description: _description,
+      startedYear: _parseYear(_startYear.text.trim())!,
+      endedYear: _parseYear(_endYear.text.trim()),
+      thumbnail: _thumbnail,
+    );
+    final auth = context.read<AuthState>();
+
+    setState(() => _isSubmitting = true);
+    try {
+      final loggedIn = await ensureLoggedIn(context);
+      if (!mounted || !loggedIn) return;
+
+      final token = auth.token;
+      if (token == null) return;
+      final saved = await context.read<ApiClient>().createEducation(
+        draft,
+        token: token,
+      );
+      if (!mounted) return;
+
+      final openList = await _showSummary(saved);
+      if (!mounted) return;
+      if (openList == true) {
+        // Instans daftar yang baru langsung meminta data terbaru dari Django.
+        Navigator.of(context).pushReplacement<void, void>(
+          MaterialPageRoute<void>(builder: (_) => const EducationListScreen()),
+        );
+      } else {
+        form.reset();
+      }
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode == 401) {
+        await auth.logout();
+        if (!mounted) return;
+        _showMessage('Sesi berakhir. Silakan login dan kirim ulang edukasi.');
+        await ensureLoggedIn(context);
+      } else {
+        _showMessage(
+          error.statusCode == 403
+              ? 'Hanya pemilik portofolio yang bisa menambah edukasi.'
+              : 'Gagal menyimpan edukasi (${error.statusCode}).',
+        );
+      }
+    } on ClientException {
+      if (mounted) _showMessage('Gagal terhubung ke server Django.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<bool?> _showSummary(Education education) {
+    final summary = [
+      'Institusi: ${education.institusi}',
+      'Program Studi: ${education.program}',
+      'Tahun Mulai: ${education.startedYear}',
+      'Tahun Selesai: ${education.endedYear ?? 'Masih berlangsung'}',
+      'Deskripsi: ${education.description}',
+      ?_durationMessage(education.startedYear, education.endedYear),
+    ].join('\n');
+    return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Ringkasan Edukasi'),
+        title: const Text('Edukasi berhasil disimpan'),
         content: SingleChildScrollView(child: Text(summary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Tutup'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Lihat daftar'),
           ),
         ],
       ),
@@ -135,6 +225,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextFormField(
+                      enabled: !_isSubmitting,
                       decoration: const InputDecoration(
                         labelText: 'Institusi',
                         border: OutlineInputBorder(),
@@ -144,6 +235,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
+                      enabled: !_isSubmitting,
                       decoration: const InputDecoration(
                         labelText: 'Program Studi',
                         border: OutlineInputBorder(),
@@ -154,6 +246,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
+                      enabled: !_isSubmitting,
                       controller: _startYear,
                       decoration: const InputDecoration(
                         labelText: 'Tahun Mulai',
@@ -164,6 +257,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
+                      enabled: !_isSubmitting,
                       controller: _endYear,
                       decoration: const InputDecoration(
                         labelText: 'Tahun Selesai (opsional)',
@@ -189,10 +283,35 @@ class _EducationFormPageState extends State<EducationFormPage> {
                         );
                       },
                     ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      enabled: !_isSubmitting,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        labelText: 'Deskripsi',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) => (value ?? '').trim().isEmpty
+                          ? 'Deskripsi wajib diisi.'
+                          : null,
+                      onSaved: (value) => _description = (value ?? '').trim(),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      enabled: !_isSubmitting,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: 'URL gambar (opsional)',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: _validateThumbnail,
+                      onSaved: (value) => _thumbnail = (value ?? '').trim(),
+                    ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _showSummary,
-                      child: const Text('Simpan'),
+                      onPressed: _isSubmitting ? null : _submit,
+                      child: Text(_isSubmitting ? 'Menyimpan...' : 'Simpan'),
                     ),
                   ],
                 ),
