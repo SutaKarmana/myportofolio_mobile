@@ -60,14 +60,23 @@ class _EducationDetailScreenState extends State<EducationDetailScreen> {
           }
 
           final end = education.endedYear?.toString() ?? 'Masih berlangsung';
+          final thumbnail = education.thumbnail.trim();
+          final thumbnailUri = Uri.tryParse(thumbnail);
+          // Path statis dari API mengacu ke server Django.
+          final imageUrl = thumbnail.isEmpty || thumbnailUri == null
+              ? null
+              : Uri.parse(context.read<ApiClient>().baseUrl)
+                    .resolveUri(thumbnailUri)
+                    .toString();
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (education.thumbnail.isNotEmpty) ...[
+              if (imageUrl != null) ...[
                 Image.network(
-                  education.thumbnail,
+                  imageUrl,
                   height: 180,
                   fit: BoxFit.contain,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                   errorBuilder: (_, _, _) => const Text('Gambar gagal dimuat.'),
                 ),
                 const SizedBox(height: 16),
@@ -83,8 +92,7 @@ class _EducationDetailScreenState extends State<EducationDetailScreen> {
               const SizedBox(height: 12),
               Text(education.description),
               const SizedBox(height: 12),
-              if (education.thumbnail.isNotEmpty)
-                SelectableText('URL gambar: ${education.thumbnail}'),
+              if (imageUrl != null) SelectableText('URL gambar: $imageUrl'),
               SelectableText('ID: ${education.id ?? widget.educationId}'),
             ],
           );
