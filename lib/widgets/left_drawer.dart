@@ -49,7 +49,8 @@ class LeftDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLoggedIn = context.watch<AuthState>().isLoggedIn;
+    final auth = context.watch<AuthState>();
+    final isLoggedIn = auth.isLoggedIn;
     return Drawer(
       child: ListView(
         padding: EdgeInsets.zero,
@@ -61,7 +62,7 @@ class LeftDrawer extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'My Portfolio',
+                    'Portofolio Saya',
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.bold,
@@ -70,7 +71,7 @@ class LeftDrawer extends StatelessWidget {
                   ),
                   SizedBox(height: 10),
                   Text(
-                    'Explore personal projects and experiences!',
+                    'Jelajahi proyek dan riwayat pendidikan saya.',
                     style: TextStyle(fontSize: 15, color: Colors.white),
                   ),
                 ],
@@ -79,13 +80,13 @@ class LeftDrawer extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.home_outlined),
-            title: const Text('Home'),
+            title: const Text('Beranda'),
             selected: currentPage == PortfolioPage.home,
             onTap: () => _navigateTo(context, PortfolioPage.home),
           ),
           ListTile(
             leading: const Icon(Icons.add_circle_outline),
-            title: const Text('Add Project'),
+            title: const Text('Tambah Proyek'),
             selected: currentPage == PortfolioPage.project,
             onTap: () => _navigateTo(context, PortfolioPage.project),
           ),
@@ -97,24 +98,39 @@ class LeftDrawer extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.school_outlined),
-            title: const Text('Add Education'),
+            title: const Text('Tambah Edukasi'),
             selected: currentPage == PortfolioPage.education,
             onTap: () => _navigateTo(context, PortfolioPage.education),
           ),
-          if (isLoggedIn)
+          if (isLoggedIn) ...[
+            const Divider(indent: 16, endIndent: 16),
+            if (auth.username != null)
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFF8E9DF),
+                  child: Icon(Icons.person_outline, color: Color(0xFFA8442A)),
+                ),
+                title: Text(
+                  auth.username!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text('Akun yang masuk'),
+              ),
             ListTile(
               leading: const Icon(Icons.logout),
-              title: const Text('Logout'),
+              title: const Text('Keluar'),
               onTap: () async {
                 final auth = context.read<AuthState>();
                 Navigator.of(context).pop();
                 await auth.logout();
               },
-            )
-          else
+            ),
+          ] else
             ListTile(
               leading: const Icon(Icons.login),
-              title: const Text('Login'),
+              title: const Text('Masuk'),
               onTap: () async {
                 final navigator = Navigator.of(context);
                 navigator.pop();

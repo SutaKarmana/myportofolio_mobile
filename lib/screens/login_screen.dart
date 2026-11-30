@@ -1,3 +1,4 @@
+import 'package:http/http.dart' show ClientException;
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
@@ -24,13 +25,28 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await context.read<AuthState>().login(_username, _password);
+      await context.read<AuthState>().login(_username.trim(), _password);
       if (!mounted) return;
       Navigator.pop(context, true);
     } on ApiException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Login gagal (${error.statusCode}).')),
+        SnackBar(
+          content: Text(
+            error.statusCode == 400
+                ? 'Username atau password tidak sesuai.'
+                : 'Login gagal (${error.statusCode}). Coba lagi.',
+          ),
+        ),
+      );
+    } on ClientException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tidak dapat terhubung ke server Django. Periksa koneksi dan server.',
+          ),
+        ),
       );
     } finally {
       if (mounted) {
@@ -59,8 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 onChanged: (value) => _username = value,
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Username cannot be empty!';
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Username wajib diisi.';
                   }
                   return null;
                 },
@@ -75,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 onChanged: (value) => _password = value,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Password cannot be empty!';
+                    return 'Password wajib diisi.';
                   }
                   return null;
                 },

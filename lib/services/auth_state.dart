@@ -8,12 +8,15 @@ class AuthState extends ChangeNotifier {
 
   final ApiClient _apiClient;
   String? _token;
+  String? _username;
 
   String? get token => _token;
+  String? get username => _username;
   bool get isLoggedIn => _token != null;
 
   Future<void> login(String username, String password) async {
     _token = await _apiClient.obtainToken(username, password);
+    _username = username;
     notifyListeners();
   }
 
@@ -29,6 +32,7 @@ class AuthState extends ChangeNotifier {
       // Sesi lokal juga tetap diakhiri jika koneksi terputus.
     } finally {
       _token = null;
+      _username = null;
       notifyListeners();
     }
   }

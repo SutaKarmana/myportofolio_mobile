@@ -6,9 +6,14 @@ import 'package:provider/provider.dart';
 Future<bool> ensureLoggedIn(BuildContext context) async {
   if (context.read<AuthState>().isLoggedIn) return true;
 
-  final loggedIn = await Navigator.push<bool>(
-    context,
+  final navigator = Navigator.of(context);
+  final loggedIn = await navigator.push<bool>(
     MaterialPageRoute<bool>(builder: (_) => const LoginScreen()),
   );
+  if (loggedIn == true && navigator.mounted) {
+    ScaffoldMessenger.of(navigator.context)
+      ..clearSnackBars()
+      ..showSnackBar(const SnackBar(content: Text('Login berhasil.')));
+  }
   return loggedIn ?? false;
 }

@@ -45,6 +45,32 @@ Future<void> pumpPortfolioWithAuth(
 }
 
 void main() {
+  testWidgets('Nama akun muncul setelah login dan hilang setelah logout', (
+    tester,
+  ) async {
+    await pumpPortfolioWithAuth(tester);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Masuk'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Suta');
+    await tester.enterText(find.byType(TextFormField).at(1), 'sandi-uji');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+    await tester.pumpAndSettle();
+    expect(find.text('Suta'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Akun yang masuk'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(Drawer), matching: find.text('Suta')),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(ListTile, 'Keluar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Suta'), findsNothing);
+  });
+
   testWidgets('Profil menampilkan informasi yang sesuai', (tester) async {
     await tester.pumpWidget(const MyApp());
 
@@ -106,7 +132,7 @@ void main() {
     await pumpPortfolioWithAuth(tester, initialToken: 'test-token');
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Project'));
+    await tester.tap(find.widgetWithText(ListTile, 'Tambah Proyek'));
     await tester.pumpAndSettle();
 
     final formTitle = find.text('Add Project Form');
@@ -115,7 +141,7 @@ void main() {
 
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.widgetWithText(ListTile, 'Beranda'));
     await tester.pumpAndSettle();
     expect(find.text('Menu Portofolio'), findsOneWidget);
   });
@@ -124,11 +150,11 @@ void main() {
     tester,
   ) async {
     await pumpPortfolioWithAuth(tester);
-    final addProject = find.text('Add Project');
+    final addProject = find.widgetWithText(ListTile, 'Tambah Proyek');
     final projectForm = find.text('Add Project Form');
     final drawer = find.byType(DrawerButton);
-    final loginTile = find.widgetWithText(ListTile, 'Login');
-    final logoutTile = find.widgetWithText(ListTile, 'Logout');
+    final loginTile = find.widgetWithText(ListTile, 'Masuk');
+    final logoutTile = find.widgetWithText(ListTile, 'Keluar');
 
     await tester.tap(drawer);
     await tester.pumpAndSettle();
@@ -181,15 +207,15 @@ void main() {
 
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Education'));
+    await tester.tap(find.widgetWithText(ListTile, 'Tambah Edukasi'));
     await tester.pumpAndSettle();
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Institusi'), findsNothing);
   });
 
   const formEntries = [
-    (card: 'Tambah Edukasi', drawer: 'Add Education'),
-    (card: 'Tambah Proyek', drawer: 'Add Project'),
+    (card: 'Tambah Edukasi', drawer: 'Tambah Edukasi'),
+    (card: 'Tambah Proyek', drawer: 'Tambah Proyek'),
   ];
   for (final form in formEntries) {
     for (final fromDrawer in [false, true]) {
@@ -202,7 +228,7 @@ void main() {
         if (fromDrawer) {
           await tester.tap(find.byType(DrawerButton));
           await tester.pumpAndSettle();
-          await tester.tap(find.text(form.drawer));
+          await tester.tap(find.widgetWithText(ListTile, form.drawer));
         } else {
           final card = find.text(form.card);
           await tester.ensureVisible(card);
@@ -226,7 +252,7 @@ void main() {
 
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Education'));
+    await tester.tap(find.widgetWithText(ListTile, 'Tambah Edukasi'));
     await tester.pumpAndSettle();
     final institution = find.text('Institusi');
     expect(institution, findsOneWidget);
@@ -236,23 +262,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<ListTile>(find.widgetWithText(ListTile, 'Add Education'))
+          .widget<ListTile>(find.widgetWithText(ListTile, 'Tambah Edukasi'))
           .selected,
       isTrue,
     );
-    await tester.tap(find.text('Add Project'));
+    await tester.tap(find.widgetWithText(ListTile, 'Tambah Proyek'));
     await tester.pumpAndSettle();
     expect(find.text('Add Project Form'), findsOneWidget);
 
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Education'));
+    await tester.tap(find.widgetWithText(ListTile, 'Tambah Edukasi'));
     await tester.pumpAndSettle();
     expect(institution, findsOneWidget);
 
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.widgetWithText(ListTile, 'Beranda'));
     await tester.pumpAndSettle();
     expect(find.text('Menu Portofolio'), findsOneWidget);
   });
@@ -268,7 +294,7 @@ void main() {
     );
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Project'));
+    await tester.tap(find.widgetWithText(ListTile, 'Tambah Proyek'));
     await tester.pumpAndSettle();
 
     final fields = find.byType(TextFormField);
