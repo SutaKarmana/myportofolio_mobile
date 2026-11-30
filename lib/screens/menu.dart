@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/item_homepage.dart';
 import '../models/portfolio_page.dart';
+import '../services/auth_state.dart';
 import '../widgets/info_card.dart';
 import '../widgets/left_drawer.dart';
 import '../widgets/project_card.dart';
@@ -41,6 +43,7 @@ class MyHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final username = context.watch<AuthState>().username;
     return Scaffold(
       backgroundColor: const Color(0xFFFAF6F0),
       appBar: AppBar(
@@ -48,6 +51,31 @@ class MyHomePage extends StatelessWidget {
           'MyPortfolio',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          if (username != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.account_circle_outlined, size: 20),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 110),
+                    child: Text(
+                      username,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
       drawer: const LeftDrawer(currentPage: PortfolioPage.home),
       // Isi halaman dapat digulir saat lebih tinggi daripada layar.
